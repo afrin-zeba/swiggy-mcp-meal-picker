@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bhookh — what are we eating?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Bhookh <span>🍛</span></h1>
+    <p class="sub">Tell me the mood. I'll find what's worth ordering — only places rated 3.5★ and up.</p>
+  </header>
+
+  <section id="setup" class="card">
+    <h2>1 · Set up</h2>
+    <label>Anthropic API key <small>(stays in this browser only)</small>
+      <input id="key" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
+    <label>Model
+      <select id="model"><option value="claude-sonnet-5-5">Sonnet 5.5 (better picks)</option><option value="claude-haiku-5-5">Haiku 5.5 (cheaper)</option></select></label>
+    <div class="row"><button id="connect" class="ghost">Connect Swiggy</button><span id="swiggy-status" class="muted"></span></div>
+  </section>
+
+  <section id="quiz" class="card hidden">
+    <h2>2 · What are we craving?</h2>
+    <label>Deliver to <select id="addr"></select></label>
+
+    <fieldset><legend>Diet</legend><div class="chips" data-name="diet" data-one>
+      <button data-v="veg">🥬 Veg</button><button data-v="non-veg" class="on">🍗 Non-veg</button><button data-v="egg">🥚 Eggetarian</button><button data-v="any">🤷 Anything</button></div></fieldset>
+
+    <fieldset><legend>Cuisine <small>(pick any, or none)</small></legend><div class="chips" data-name="cuisine">
+      <button>North Indian</button><button>South Indian</button><button>Chinese</button><button>Biryani</button><button>Italian</button><button>Pizza</button><button>Burgers</button><button>Healthy / Salads</button><button>Desserts</button><button>Street food</button></div></fieldset>
+
+    <fieldset><legend>Goal</legend><div class="chips" data-name="goal" data-one>
+      <button data-v="protein-rich">💪 Protein-rich</button><button data-v="light &amp; healthy">🥗 Light</button><button data-v="cheat meal, indulgent">🍟 Cheat meal</button><button data-v="comfort food">🫶 Comfort</button><button data-v="cheap and filling">💸 Budget</button><button data-v="none" class="on">No goal</button></div></fieldset>
+
+    <div class="grid">
+      <label>People <input id="people" type="number" min="1" max="20" value="2"></label>
+      <label>Budget total ₹ <small>(optional)</small><input id="budget" type="number" min="0" placeholder="e.g. 600"></label>
+      <label>Max delivery mins <input id="mins" type="number" min="10" value="45"></label>
+    </div>
+    <label>Avoid / restrictions <input id="avoid" placeholder="no mushrooms, no onion-garlic, less spicy…"></label>
+    <label>Anything else? <input id="extra" placeholder="rainy day, watching a match…"></label>
+    <button id="go" class="primary">Find my 3 best options</button>
+  </section>
+
+  <section id="status" class="muted hidden"></section>
+  <section id="results"></section>
+  <footer>Picks use your Swiggy address & live menus. Protein/allergen notes are AI guesses — confirm with the restaurant. Order in the Swiggy app.</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
