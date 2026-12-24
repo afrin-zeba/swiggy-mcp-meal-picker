@@ -13,14 +13,14 @@
 
 ## Tech stack
 
-| Layer | Tech |
-|---|---|
-| Frontend | Plain HTML, CSS, JavaScript |
-| Backend | Netlify Functions |
-| Food data | [Swiggy MCP](https://mcp.swiggy.com/builders/docs/) Food server, OAuth 2.1 + PKCE |
-| MCP client | `@modelcontextprotocol/sdk` |
-| AI | Anthropic Claude (Sonnet 5.5 / Haiku 5.5), called from your browser |
-| Hosting | Netlify |
+| Layer      | Tech                                                                              |
+| ---------- | --------------------------------------------------------------------------------- |
+| Frontend   | Plain HTML, CSS, JavaScript                                                       |
+| Backend    | Netlify Functions                                                                 |
+| Food data  | [Swiggy MCP](https://mcp.swiggy.com/builders/docs/) Food server, OAuth 2.1 + PKCE |
+| MCP client | `@modelcontextprotocol/sdk`                                                       |
+| AI         | Anthropic Claude (Sonnet 5.5 / Haiku 5.5), called from your browser               |
+| Hosting    | Netlify                                                                           |
 
 ## How to run it
 
@@ -37,8 +37,6 @@ Then open **http://localhost:8899** and:
 1. Paste your Anthropic API key.
 2. Click **Connect Swiggy** and log in with your phone number and OTP.
 3. Pick an address, answer the quiz, and hit **Find my 3 best options**.
-
-> Use `localhost` only. Swiggy allows `http://localhost` redirects without approval.
 
 ## How it works
 1. Claude turns your answers into a few search terms.

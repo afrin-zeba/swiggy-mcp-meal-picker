@@ -55,10 +55,16 @@ export function validatePicks(picks, candidates) {
     .map((p) => {
       const c = byId.get(p.restaurantId);
       if (!c) return null;
-      const dishes = (p.dishIds || []).map((id) => c.dishes.find((d) => d.id === id)).filter(Boolean);
+      const dishes = (p.dishIds || []).map((id) => c.dishes.find((d) => d.id === id)).filter(Boolean).slice(0, 3); // keeps receipts a similar length
       if (!dishes.length) return null;
       return { ...p, restaurant: c.restaurant, dishes };
     })
     .filter(Boolean)
     .slice(0, 4);
+}
+
+// Before 12:30 stays breakfast, so there is no gap between breakfast and lunch.
+export function mealSlot(date) {
+  const m = date.getHours() * 60 + date.getMinutes();
+  return m < 300 || m >= 960 ? "dinner" : m < 750 ? "breakfast" : "lunch";
 }
