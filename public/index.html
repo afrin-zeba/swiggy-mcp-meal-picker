@@ -9,6 +9,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>
+// Runs before first paint so a dark page never flashes white
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+function setTheme() {
+  let pick;
+  try { pick = localStorage.getItem("theme"); } catch {} // storage can be blocked
+  const dark = pick ? pick === "dark" : systemDark.matches;
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.querySelector("[name=theme-color]").content = dark ? "#141712" : "#f8f8f4";
+}
+setTheme();
+systemDark.onchange = setTheme;
+</script>
 </head>
 <body>
 <header>
@@ -25,6 +38,8 @@
         <input id="key" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
       <label>Model
         <select id="model"><option value="claude-sonnet-5-5">Sonnet 5.5 (better picks)</option><option value="claude-haiku-5-5">Haiku 5.5 (cheaper)</option></select></label>
+      <label>Look
+        <select id="theme"><option value="">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
       <div class="field">Swiggy <button id="connect" class="push">Connect Swiggy</button></div>
     </div>
     <nav class="dock"><span class="where">Setup</span><button id="continue" class="next" disabled>Start packing →</button></nav>

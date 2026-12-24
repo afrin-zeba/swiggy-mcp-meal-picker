@@ -96,5 +96,5 @@ window.finals = async (what) => { window.LOG = []; const L = (n, b) => window.LO
   if (what === "icons") for (const n of [...FOOD_NAMES.filter((n) => n !== "roti"), "none"]) L(n, await save(await icon(n, 220, { samples: 56 }), "bowl-" + SLUG(n), .84));
   if (what === "fills") for (const n of FOOD_NAMES) L(n, await save(await part("fill", n, 560, { samples: 56 }), "fill-" + SLUG(n), .82));
   if (what === "steel") for (const n of ["tier", "lid"]) L(n, await save(await part(n, null, 560, { samples: 64 }), n, .88));
-  if (what === "rooms") for (const s of ["breakfast", "lunch", "dinner"]) { L(s, await save(await room(s, 1000, 1240, { samples: 48, ss: 1.6 }), "room-" + s, .8)); L(s, await save(await room(s, 1500, 1000, { samples: 48, ss: 1.4 }), "room-" + s + "-wide", .8)); }
+  if (what === "rooms") for (const s of ["breakfast", "lunch", "dinner", "night"]) { L(s, await save(await room(s, 1000, 1240, { samples: 48, ss: 1.6 }), "room-" + s, .8)); L(s, await save(await room(s, 1500, 1000, { samples: 48, ss: 1.4 }), "room-" + s + "-wide", .8)); }
   window.LOG.push("done " + what); };
