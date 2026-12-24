@@ -212,6 +212,8 @@ document.documentElement.dataset.slot = mealSlot(new Date());
 $("#stage").innerHTML = stage();
 $("#key").value = ls.get("key") || "";
 $("#model").value = ls.get("model") || "claude-sonnet-5-5";
+$("#theme").value = ls.get("theme") || "";
+$("#theme").onchange = () => { ls.set("theme", $("#theme").value); setTheme(); };
 $("#key").oninput = () => { ls.set("key", $("#key").value.trim()); $("#continue").disabled = !ready(); };
 $("#continue").onclick = () => { location.hash = "diet"; };
 document.querySelectorAll("[data-step]").forEach((b) => { b.onclick = () => { b.dataset.step > 0 ? $("#people").stepUp() : $("#people").stepDown(); }; });

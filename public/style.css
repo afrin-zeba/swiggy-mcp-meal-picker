@@ -177,3 +177,24 @@ input::placeholder{color:#74736a;opacity:1}
 /* flat lid: no dome to hide the top tier's food, so tuck it away while the lid is shut */
 .tier[data-tier="4"] .fill{transition:opacity .2s .1s}
 [data-screen=setup] .tier[data-tier="4"] .fill,[data-screen=loading] .tier[data-tier="4"] .fill{opacity:0;transition:opacity .2s .35s}
+
+/* Dark: night kitchen, same layout. Receipts stay paper. */
+:root[data-theme=dark]{color-scheme:dark;--paper:#141712;--tile:#1e221b;--ink:#f2efe3;--soft:#aeae9f;--leaf:#8fd3a6;--white:#1c201a;--room:url(art/room-night.webp);--wide:url(art/room-night-wide.webp);--tone:brightness(.76) sepia(.34) hue-rotate(-12deg) saturate(1.25)}
+[data-theme=dark] :is(header,.dock){border-color:#3d4338}
+[data-theme=dark] :is(input,select,.stepper){border-color:#6d7466}
+[data-theme=dark] input::placeholder{color:#9a9b8d}
+[data-theme=dark] .next:disabled{color:#8b8d80}
+[data-theme=dark] .dots i:not(.on){background:#4b5145}
+[data-theme=dark] .option.on::after{color:#10240f}
+[data-theme=dark] .katori{filter:brightness(.92) drop-shadow(0 6px 6px rgba(0,0,0,.55))}
+[data-theme=dark] .option.on .katori{filter:drop-shadow(0 10px 10px rgba(0,0,0,.5))}
+[data-theme=dark] .shadow{background:radial-gradient(closest-side,rgba(8,4,10,.75),rgba(8,4,10,.4) 62%,transparent)}
+[data-theme=dark] .steam i{background:radial-gradient(closest-side,rgba(255,236,210,.5),rgba(255,236,210,0))}
+[data-theme=dark] .sun{background:radial-gradient(45% 40% at 34% 72%,rgba(255,176,84,.55),transparent);mix-blend-mode:soft-light}
+[data-theme=dark] .mote{background:#ffd27a;box-shadow:0 0 8px 2px rgba(255,190,90,.55)}
+[data-theme=dark] :is(.next,.push,.back,.gear)::before{background-image:url(art/circle-1-dark.svg)}
+[data-theme=dark] :is(.next,.push,.back,.gear)::after{background-image:url(art/circle-2-dark.svg)}
+[data-theme=dark] [data-screen=loading] h1 em{color:var(--leaf)}
+[data-theme=dark] .ticket{--ink:#17160f;--white:#efeadb;--soft:#5b5a50;color:var(--ink);filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+/* phones crop the sides of the tall room on the loading screen: slide it so the diya stays in view */
+@media (max-width:699px){[data-theme=dark] [data-screen=loading] #stage{background-position:28% 100%}}
