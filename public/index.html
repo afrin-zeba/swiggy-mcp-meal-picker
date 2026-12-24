@@ -2,55 +2,103 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#f8f8f4">
 <meta name="robots" content="noindex">
 <title>Bhookh — what are we eating?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header>
+  <span class="brand">bhookh.</span>
+  <a class="gear" href="#setup">Settings</a>
+</header>
+<div id="stage"></div>
 <main>
-  <header>
-    <h1>Bhookh <span>🍛</span></h1>
-    <p class="sub">Tell me the mood. I'll find what's worth ordering — only places rated 3.5★ and up.</p>
-  </header>
-
-  <section id="setup" class="card">
-    <h2>1 · Set up</h2>
-    <label>Anthropic API key <small>(stays in this browser only)</small>
-      <input id="key" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
-    <label>Model
-      <select id="model"><option value="claude-sonnet-5-5">Sonnet 5.5 (better picks)</option><option value="claude-haiku-5-5">Haiku 5.5 (cheaper)</option></select></label>
-    <div class="row"><button id="connect" class="ghost">Connect Swiggy</button><span id="swiggy-status" class="muted"></span></div>
-  </section>
-
-  <section id="quiz" class="card hidden">
-    <h2>2 · What are we craving?</h2>
-    <label>Deliver to <select id="addr"></select></label>
-
-    <fieldset><legend>Diet</legend><div class="chips" data-name="diet" data-one>
-      <button data-v="veg">🥬 Veg</button><button data-v="non-veg" class="on">🍗 Non-veg</button><button data-v="egg">🥚 Eggetarian</button><button data-v="any">🤷 Anything</button></div></fieldset>
-
-    <fieldset><legend>Cuisine <small>(pick any, or none)</small></legend><div class="chips" data-name="cuisine">
-      <button>North Indian</button><button>South Indian</button><button>Chinese</button><button>Biryani</button><button>Italian</button><button>Pizza</button><button>Burgers</button><button>Healthy / Salads</button><button>Desserts</button><button>Street food</button></div></fieldset>
-
-    <fieldset><legend>Goal</legend><div class="chips" data-name="goal" data-one>
-      <button data-v="protein-rich">💪 Protein-rich</button><button data-v="light &amp; healthy">🥗 Light</button><button data-v="cheat meal, indulgent">🍟 Cheat meal</button><button data-v="comfort food">🫶 Comfort</button><button data-v="cheap and filling">💸 Budget</button><button data-v="none" class="on">No goal</button></div></fieldset>
-
-    <div class="grid">
-      <label>People <input id="people" type="number" min="1" max="20" value="2"></label>
-      <label>Budget total ₹ <small>(optional)</small><input id="budget" type="number" min="0" placeholder="e.g. 600"></label>
-      <label>Max delivery mins <input id="mins" type="number" min="10" value="45"></label>
+  <section class="screen" data-screen="setup" hidden>
+    <h1 tabindex="-1">Can't decide? <em>Pack a dabba.</em></h1>
+    <p id="swiggy-status" role="status"></p>
+    <div class="fields">
+      <label class="wide">Anthropic API key <small>stays in this browser</small>
+        <input id="key" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
+      <label>Model
+        <select id="model"><option value="claude-sonnet-5-5">Sonnet 5.5 (better picks)</option><option value="claude-haiku-5-5">Haiku 5.5 (cheaper)</option></select></label>
+      <div class="field">Swiggy <button id="connect" class="push">Connect Swiggy</button></div>
     </div>
-    <label>Avoid / restrictions <input id="avoid" placeholder="no mushrooms, no onion-garlic, less spicy…"></label>
-    <label>Anything else? <input id="extra" placeholder="rainy day, watching a match…"></label>
-    <button id="go" class="primary">Find my 3 best options</button>
+    <nav class="dock"><span class="where">Setup</span><button id="continue" class="next" disabled>Start packing →</button></nav>
   </section>
 
-  <section id="status" class="muted hidden"></section>
-  <section id="results"></section>
-  <footer>Picks use your Swiggy address & live menus. Protein/allergen notes are AI guesses — confirm with the restaurant. Order in the Swiggy app.</footer>
+  <section class="screen" data-screen="diet" hidden>
+    <h1 tabindex="-1" id="h-diet">First, <em>the basics.</em></h1>
+    <p class="sub">Meal of choice?</p>
+    <div class="chips" data-name="diet" data-one role="group" aria-labelledby="h-diet">
+        <button class="option" data-v="veg">Veg</button>
+        <button class="option on" data-v="non-veg">Non-veg</button>
+        <button class="option" data-v="egg">Eggetarian</button>
+        <button class="option" data-v="any">Anything</button>
+    </div>
+    <nav class="dock"><span class="back" aria-hidden="true"></span><span class="where">Diet<span class="dots" role="img" aria-label="Step 1 of 4"><i class=on></i><i></i><i></i><i></i></span></span><a class="next" href="#cuisine">Next →</a></nav>
+  </section>
+
+  <section class="screen" data-screen="cuisine" hidden>
+    <h1 tabindex="-1" id="h-cuisine">What are we <em>craving?</em></h1>
+    <p class="sub">Mix a few, or skip it and be surprised.</p>
+    <div class="chips" data-name="cuisine" role="group" aria-labelledby="h-cuisine">
+        <button class="option">North Indian</button>
+        <button class="option">South Indian</button>
+        <button class="option">Chinese</button>
+        <button class="option">Biryani</button>
+        <button class="option">Italian</button>
+        <button class="option">Pizza</button>
+        <button class="option">Burgers</button>
+        <button class="option">Healthy / Salads</button>
+        <button class="option">Desserts</button>
+        <button class="option">Street food</button>
+    </div>
+    <nav class="dock"><a class="back" href="#diet" aria-label="Back">←</a><span class="where">Cuisine<span class="dots" role="img" aria-label="Step 2 of 4"><i></i><i class=on></i><i></i><i></i></span></span><a class="next" href="#goal">Next →</a></nav>
+  </section>
+
+  <section class="screen" data-screen="goal" hidden>
+    <h1 tabindex="-1" id="h-goal">And the <em>mood?</em></h1>
+    <p class="sub">Gym day, bad day, end of the month.</p>
+    <div class="chips" data-name="goal" data-one role="group" aria-labelledby="h-goal">
+        <button class="option" data-v="protein-rich">Protein-rich</button>
+        <button class="option" data-v="light &amp; healthy">Light</button>
+        <button class="option" data-v="cheat meal, indulgent">Cheat meal</button>
+        <button class="option" data-v="comfort food">Comfort</button>
+        <button class="option" data-v="cheap and filling">Budget</button>
+        <button class="option on" data-v="none">No goal</button>
+    </div>
+    <nav class="dock"><a class="back" href="#cuisine" aria-label="Back">←</a><span class="where">Goal<span class="dots" role="img" aria-label="Step 3 of 4"><i></i><i></i><i class=on></i><i></i></span></span><a class="next" href="#details">Next →</a></nav>
+  </section>
+
+  <section class="screen" data-screen="details" hidden>
+    <h1 tabindex="-1">Last tier, <em>small print.</em></h1>
+    <div class="fields">
+      <label class="wide">Deliver to <select id="addr"></select></label>
+      <div class="field"><label for="people">People</label>
+        <div class="stepper"><button data-step="-1" aria-label="Fewer people">−</button><input id="people" type="number" inputmode="numeric" min="1" max="20" value="2"><button data-step="1" aria-label="More people">+</button></div></div>
+      <label>Max delivery mins <input id="mins" type="number" inputmode="numeric" min="10" value="45"></label>
+      <label class="wide">Budget total ₹ <small>optional</small><input id="budget" type="number" inputmode="numeric" min="0" placeholder="600"></label>
+      <label class="wide">Avoid <input id="avoid" placeholder="no mushrooms, less spicy…"></label>
+      <label class="wide">Anything else? <input id="extra" placeholder="rainy day, watching a match…"></label>
+    </div>
+    <p class="note">Protein and allergen notes are AI guesses. Confirm with the restaurant.</p>
+    <nav class="dock"><a class="back" href="#goal" aria-label="Back">←</a><span class="where">Details<span class="dots" role="img" aria-label="Step 4 of 4"><i></i><i></i><i></i><i class=on></i></span></span><button id="go" class="next">Find picks</button></nav>
+  </section>
+
+  <section class="screen" data-screen="loading" hidden>
+    <h1 tabindex="-1"><span id="status" role="status"></span></h1>
+  </section>
+
+  <section class="screen" data-screen="results" hidden>
+    <h1 tabindex="-1" id="results-title"></h1>
+    <div id="results"></div>
+    <p class="note">Picks use your Swiggy address and live menus. Protein and allergen notes are AI guesses, so confirm with the restaurant. Order in the Swiggy app.</p>
+    <nav class="dock"><span class="where">Your picks</span><a class="next" href="#diet">Repack</a></nav>
+  </section>
 </main>
 <script type="module" src="app.js"></script>
 </body>

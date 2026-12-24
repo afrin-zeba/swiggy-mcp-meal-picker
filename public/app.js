@@ -1,4 +1,5 @@
-import { eligibleRestaurants, flattenMenu, validatePicks, MIN_RATING } from "./lib.js";
+import { eligibleRestaurants, flattenMenu, validatePicks, mealSlot, MIN_RATING } from "./lib.js";
+import { barcode, fill, katori, stage } from "./dabba.js";
 
 const $ = (s) => document.querySelector(s);
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
@@ -55,6 +56,7 @@ async function swiggy(tool, args = {}, retry = true) {
   if (t.exp - Date.now() < 60000) { await refresh(); t = tokens(); }
   const r = await post("/.netlify/functions/call", { token: t.access, tool, args });
   if (r.status === 401 && retry) { await refresh(); return swiggy(tool, args, false); }
+  if (r.status === 401) { ls.set("sw_tokens", ""); throw new Error("login"); } // a fresh token was refused too
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || "Swiggy error");
   return j;
@@ -78,13 +80,37 @@ async function claude(system, user, tool) {
 
 const queryTool = { name: "queries", description: "Swiggy search terms", input_schema: { type: "object", properties: { queries: { type: "array", items: { type: "string" }, maxItems: 5 } }, required: ["queries"] } };
 const pickTool = { name: "picks", description: "Final 3-4 recommendations", input_schema: { type: "object", properties: { picks: { type: "array", maxItems: 4, items: { type: "object", properties: {
-  restaurantId: { type: "string" }, dishIds: { type: "array", items: { type: "string" }, description: "ids of dishes from that restaurant's list" },
-  why: { type: "string" }, quantityNote: { type: "string", description: "how much to order for the group" }, caveat: { type: "string", description: "unverified restrictions / protein guesses" } },
+  restaurantId: { type: "string" }, dishIds: { type: "array", items: { type: "string" }, description: "2-3 dish ids from that restaurant's list" },
+  why: { type: "string", description: "one sentence, 12-18 words" }, quantityNote: { type: "string", description: "how much to order for the group, under 10 words" } },
   required: ["restaurantId", "dishIds", "why"] } } }, required: ["picks"] } };
 
 // ---------- flow ----------
-const status = (m) => { const s = $("#status"); s.textContent = m; s.classList.toggle("hidden", !m); };
-const chosen = (name) => [...document.querySelectorAll(`[data-name=${name}] .on`)].map((b) => b.dataset.v || b.textContent);
+const STEPS = ["diet", "cuisine", "goal", "details"];
+const SCREENS = ["setup", ...STEPS, "loading", "results"];
+const ready = () => !!$("#key").value.trim() && $("#addr").options.length > 0;
+
+function show(name) {
+  document.querySelectorAll(".screen").forEach((s) => { s.hidden = s.dataset.screen !== name; });
+  document.body.dataset.screen = name;
+  const step = STEPS.indexOf(name) + 1 || STEPS.length; // setup and loading show the full stack
+  $("#stage").style.setProperty("--n", step);
+  document.querySelectorAll(".tier").forEach((t) => t.classList.toggle("off", t.dataset.tier > step));
+  scrollTo(0, 0);
+  $(`[data-screen=${name}] h1`).focus({ preventScroll: true });
+}
+
+function route() {
+  let s = location.hash.slice(1);
+  if (!SCREENS.includes(s) || (s === "loading" && !$("#go").disabled) || (s === "results" && !$("#results").innerHTML)) s = "diet";
+  if (STEPS.includes(s) && !ready()) s = "setup";
+  if (location.hash !== "#" + s) history.replaceState(null, "", "#" + s);
+  $("#continue").disabled = !ready();
+  show(s);
+}
+const swap = (s) => { history.replaceState(null, "", "#" + s); route(); }; // replaces the entry, so Back skips it
+
+const status = (m) => { $("#status").innerHTML = m; };
+const chosen = (name) => [...document.querySelectorAll(`[data-name=${name}] .on`)].map((b) => b.dataset.v || b.textContent.trim());
 
 async function run() {
   const a = {
@@ -93,52 +119,70 @@ async function run() {
   };
   const addressId = $("#addr").value, maxMins = +$("#mins").value || 0;
   $("#results").innerHTML = "";
-  status("Thinking up what to search…");
+  location.hash = "loading";
+  status("Thinking up <em>what to search…</em>");
   const { queries } = await claude("You turn food cravings into 3-5 short Swiggy search terms (dish or cuisine names, e.g. 'grilled chicken', 'paneer tikka'). Respect diet and avoid-list.", JSON.stringify(a), queryTool);
 
-  status("Looking around you…");
+  status("Looking <em>around you…</em>");
   const found = (await Promise.all(queries.map((q) => swiggy("search_restaurants", { addressId, query: q }).catch(() => ({}))))).flatMap((r) => r.restaurants || []);
   const top = eligibleRestaurants(found, { maxMins }).slice(0, 6);
-  if (!top.length) return status(`Nothing open near you at ${MIN_RATING}★+ for that. Try other cuisines or a longer delivery time.`);
+  if (!top.length) throw new Error(`Nothing open near you at ${MIN_RATING}★+ for that. Try other cuisines or a longer delivery time.`);
 
-  status(`Reading ${top.length} menus…`);
+  status(`Reading <em>${top.length} menus…</em>`);
   const candidates = (await Promise.all(top.map(async (r) => {
     const m = await swiggy("get_restaurant_menu", { addressId, restaurantId: r.id }).catch(() => null);
     return m && { restaurant: r, dishes: flattenMenu(m, { vegOnly: a.diet === "veg" }).slice(0, 25) }; // shortcut: first menu page only
   }))).filter((c) => c && c.dishes.length);
-  if (!candidates.length) return status("Couldn't read any menus. Try again.");
+  if (!candidates.length) throw new Error("Couldn't read any menus. Try again.");
 
-  status("Picking the best…");
+  status("Picking <em>the best…</em>");
   const payload = candidates.map((c) => ({ restaurantId: c.restaurant.id, name: c.restaurant.name, cuisines: c.restaurant.cuisines, rating: c.restaurant.avgRating, ratings: c.restaurant.totalRatings, costForTwo: c.restaurant.costForTwo, distanceKm: c.restaurant.distanceKm, mins: c.restaurant.deliveryTimeMinutes, dishes: c.dishes }));
   const { picks } = await claude(
-    `Pick the 3-4 best options for this group from the candidates ONLY. Weigh restaurant rating AND rating count, dish rating, bestseller flag, goal fit, distance/ETA, budget. Never invent ids. Suggest dishes sized for the people count. Obey diet and avoid-list strictly (judge by dish names; if unsure, say so in caveat). Protein claims are guesses: say so. Be warm, concise.`,
+    `Pick the 3-4 best options for this group from the candidates ONLY. Weigh restaurant rating AND rating count, dish rating, bestseller flag, goal fit, distance/ETA, budget. Never invent ids. Suggest dishes sized for the people count. Obey diet and avoid-list strictly (judge by dish names; if unsure, leave the dish out). Never state protein amounts. Be warm, concise.`,
     JSON.stringify({ answers: a, candidates: payload }), pickTool);
   const final = validatePicks(picks, candidates);
-  if (!final.length) return status("Claude's picks didn't check out against live data. Try again.");
-  status("");
+  if (!final.length) throw new Error("Claude's picks didn't check out against live data. Try again.");
   render(final);
+  swap("results");
 }
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function render(picks) {
+  $("#results-title").innerHTML = "Packed. <em>Pick one.</em>";
   $("#results").innerHTML = picks.map((p, i) => {
     const r = p.restaurant;
-    return `<article class="card pick"><span class="rank">#${i + 1}</span><h3>${esc(r.name)}</h3>
-      <div class="meta">★ ${esc(r.avgRating)} (${esc(r.totalRatings)}) · ${esc(r.deliveryTimeMinutes ?? "?")} min · ${esc(r.distanceKm ?? "?")} km · ${esc(r.costForTwo ?? "")}</div>
+    const row = (k, v) => (v == null || v === "" ? "" : `<div class="row"><span>${k}</span><span>${esc(v)}</span></div>`);
+    return `<article class="ticket" style="--i:${i}"><h2>${esc(r.name)}</h2>
+      <p class="centre">Bhookh pick no. ${i + 1}<br>Packed by: Claude</p>
+      <ul>${p.dishes.map((d) => `<li><div class="row"><span>${esc(d.name)}</span><span>${d.price != null ? "₹" + esc(d.price) : ""}</span></div><small>${d.isVeg == null ? "" : `<i class="mark ${d.isVeg ? "veg" : "meat"}" role="img" aria-label="${d.isVeg ? "Veg" : "Non-veg"}"></i>`}${d.rating ? "★ " + d.rating : "Unrated"}${d.bestseller ? " · Bestseller" : ""}</small></li>`).join("")}</ul>
       <p class="why">${esc(p.why)}</p>
-      ${p.dishes.map((d) => `<div class="dish"><span>${d.isVeg === true ? "🟢" : d.isVeg === false ? "🔴" : "⚪"} ${esc(d.name)} ${d.bestseller ? '<span class="badge">Bestseller</span>' : ""}</span><span>${d.rating ? "★ " + d.rating : "unrated"}${d.price != null ? " · ₹" + esc(d.price) : ""}</span></div>`).join("")}
+      <div class="totals">${row("Rating", `★ ${r.avgRating} (${r.totalRatings})`)}${row("Delivery", r.deliveryTimeMinutes && r.deliveryTimeMinutes + " min")}${row("Distance", r.distanceKm && r.distanceKm + " km")}${row("Cost", r.costForTwo)}</div>
       ${p.quantityNote ? `<p class="why"><b>Order:</b> ${esc(p.quantityNote)}</p>` : ""}
-      ${p.caveat ? `<p class="caveat">⚠ ${esc(p.caveat)}</p>` : ""}</article>`;
+      ${barcode(r.id)}<p class="centre">Thank you, eat well</p></article>`;
   }).join("");
 }
 
 // ---------- boot ----------
+const press = (g) => {
+  g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.classList.contains("on")));
+  pack();
+};
+function pack() {
+  const picks = [chosen("diet"), chosen("cuisine"), chosen("goal"), ["roti"]];
+  document.querySelectorAll(".tier .fill").forEach((f, i) => {
+    const html = fill(picks[i]);
+    if (f.dataset.html !== html) f.innerHTML = f.dataset.html = html; // unchanged tiers must not replay the drop
+  });
+}
 function chips() {
   document.querySelectorAll(".chips").forEach((g) => g.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if ("one" in g.dataset) g.querySelectorAll("button").forEach((x) => x.classList.remove("on"));
     b.classList.toggle("on", "one" in g.dataset ? true : !b.classList.contains("on"));
+    press(g);
   }));
+  document.querySelectorAll(".option").forEach((b) => b.insertAdjacentHTML("afterbegin", katori(b.dataset.v || b.textContent.trim())));
+  document.querySelectorAll(".chips").forEach(press);
 }
 
 async function loadAddresses() {
@@ -149,19 +193,40 @@ async function loadAddresses() {
   if (!list.length) throw new Error("No saved Swiggy addresses found.");
   $("#swiggy-status").textContent = "✓ Swiggy connected";
   $("#connect").textContent = "Reconnect";
-  $("#quiz").classList.remove("hidden");
 }
 
 const fail = (e) => {
-  if (e.message === "login") { $("#swiggy-status").textContent = "Session expired — connect Swiggy again."; return status(""); }
-  status(""); $("#results").innerHTML = `<p class="err">${esc(e.message)}</p>`;
+  const expired = e.message === "login";
+  if (expired) $("#addr").innerHTML = ""; // forces setup until Swiggy is reconnected
+  if (!ready()) {
+    $("#swiggy-status").textContent = expired ? "Session expired — connect Swiggy again." : e.message;
+    $("#connect").textContent = tokens() ? "Try again" : "Connect Swiggy";
+    return swap("setup");
+  }
+  $("#results-title").innerHTML = "Empty dabba, <em>sorry.</em>";
+  $("#results").innerHTML = `<p class="err">${esc(e.message)}</p>`;
+  swap("results");
 };
 
+document.documentElement.dataset.slot = mealSlot(new Date());
+$("#stage").innerHTML = stage();
 $("#key").value = ls.get("key") || "";
 $("#model").value = ls.get("model") || "claude-sonnet-5-5";
-$("#key").onchange = () => ls.set("key", $("#key").value.trim());
+$("#key").oninput = () => { ls.set("key", $("#key").value.trim()); $("#continue").disabled = !ready(); };
+$("#continue").onclick = () => { location.hash = "diet"; };
+document.querySelectorAll("[data-step]").forEach((b) => { b.onclick = () => { b.dataset.step > 0 ? $("#people").stepUp() : $("#people").stepDown(); }; });
 $("#model").onchange = () => ls.set("model", $("#model").value);
-$("#connect").onclick = () => connect().catch(fail);
+$("#connect").onclick = async () => {
+  try {
+    if (tokens() && !$("#addr").options.length) { // logged in but addresses failed: retry before asking for another OTP
+      $("#swiggy-status").textContent = "Trying again…";
+      try { await loadAddresses(); return route(); } catch { /* fall through to a new login */ }
+    }
+    await connect();
+  } catch (e) { fail(e); }
+};
 $("#go").onclick = async (e) => { e.target.disabled = true; try { await run(); } catch (err) { fail(err); } e.target.disabled = false; };
 chips();
-finishLogin().then(() => (tokens() ? loadAddresses() : null)).catch(fail);
+onhashchange = route;
+if ($("#key").value && (tokens() || location.search.includes("code="))) { status("Finding <em>your addresses…</em>"); show("loading"); } else route();
+finishLogin().then(async () => { if (tokens()) { await loadAddresses(); route(); } }).catch(fail);
